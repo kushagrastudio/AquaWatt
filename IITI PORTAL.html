@@ -1,0 +1,912 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>AquaWatt portal, Team Bahaav</title>
+<style>
+:root{
+  --ink:#000; --paper:#fff; --mute:#555; --rule:#bdbdbd; --wash:#efefef; --wash2:#e2e2e2;
+  --serif:Cambria,"Times New Roman",Times,serif;
+  --sans:"Segoe UI",Arial,Helvetica,sans-serif;
+}
+*{box-sizing:border-box}
+html{font-size:16px}
+body{margin:0;background:var(--paper);color:var(--ink);font-family:var(--serif);line-height:1.4}
+button,input,select,textarea{font:inherit;color:inherit}
+button{background:var(--paper);border:1.5px solid var(--ink);padding:.45rem .85rem;cursor:pointer;border-radius:0}
+button:hover{background:var(--wash)}
+button.solid{background:var(--ink);color:var(--paper)}
+button.solid:hover{background:#222}
+button:disabled{opacity:.4;cursor:not-allowed}
+button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid var(--ink);outline-offset:2px}
+input,select{border:1.5px solid var(--ink);background:var(--paper);padding:.4rem .5rem;border-radius:0;min-width:0}
+input[type=number]{font-family:var(--sans);font-variant-numeric:tabular-nums}
+label{display:block;font-size:.92rem;color:var(--mute);margin-bottom:.2rem}
+h1,h2,h3{margin:0;font-weight:700}
+.num{font-family:var(--sans);font-variant-numeric:tabular-nums lining-nums}
+
+header{position:sticky;top:0;z-index:10;background:var(--paper);border-bottom:2px solid var(--ink);display:flex;flex-wrap:wrap;gap:.6rem 1.2rem;align-items:center;padding:.6rem 1.2rem}
+.brand{display:flex;align-items:baseline;gap:.7rem}
+.brand h1{font-size:1.9rem;letter-spacing:.01em}
+.brand span{color:var(--mute);font-size:1rem}
+.conn{display:flex;flex-wrap:wrap;gap:.5rem;align-items:center;flex:1 1 auto}
+.status{display:flex;align-items:center;gap:.5rem;font-family:var(--sans);font-size:.95rem;margin-left:.3rem}
+.dot{width:.85rem;height:.85rem;border:2px solid var(--ink);border-radius:50%;background:var(--paper)}
+.dot.live{background:var(--ink)}
+.dot.wait{background:repeating-linear-gradient(45deg,var(--ink) 0 3px,var(--paper) 3px 6px)}
+.dot.replay{border-radius:0;background:var(--paper);border-style:dashed}
+.tools{display:flex;gap:.5rem}
+#banner{display:none;background:var(--ink);color:var(--paper);padding:.55rem 1.2rem;font-weight:700;font-size:1.05rem}
+#msg{display:none;border-bottom:1.5px solid var(--ink);background:var(--wash);padding:.5rem 1.2rem;font-size:1rem}
+#alerts{display:flex;flex-wrap:wrap;gap:.5rem;padding:.45rem 1.2rem;border-bottom:1px solid var(--rule);min-height:2.4rem;align-items:center;font-size:.95rem}
+.alert{border:1.5px solid var(--ink);padding:.15rem .6rem;background:var(--paper);font-weight:600}
+.noalert{color:var(--mute)}
+main{padding:1rem 1.2rem 3rem;max-width:1700px;margin:0 auto}
+
+.tiles{display:grid;grid-template-columns:repeat(6,1fr);gap:.8rem}
+.tile{border:2px solid var(--ink);padding:.6rem .8rem .5rem}
+.tile .k{font-size:.98rem;color:var(--mute)}
+.tile .v{font-family:var(--sans);font-variant-numeric:tabular-nums lining-nums;font-size:2.6rem;font-weight:600;line-height:1.1;margin-top:.1rem}
+.tile .u{font-family:var(--sans);font-size:1rem;color:var(--mute);margin-left:.25rem;font-weight:400}
+.tile .s{font-size:.88rem;color:var(--mute);min-height:1.2rem;font-family:var(--sans)}
+.tile.on{background:var(--ink);color:var(--paper)}
+.tile.on .k,.tile.on .u,.tile.on .s{color:#ddd}
+.note{margin:.55rem 0 0;color:var(--mute);font-size:.95rem}
+.note b{color:var(--ink)}
+
+.grid2{display:grid;grid-template-columns:minmax(0,1.55fr) minmax(0,1fr);gap:1rem;margin-top:1rem}
+.card{border:2px solid var(--ink);padding:.7rem .9rem}
+.card h2{font-size:1.2rem;margin-bottom:.15rem}
+.card .sub{color:var(--mute);font-size:.9rem;margin-bottom:.4rem}
+canvas{width:100%;display:block}
+#chartP,#chartL{height:210px}
+.charts .card+.card{margin-top:1rem}
+.row{display:grid;grid-template-columns:repeat(3,1fr);gap:.6rem;margin:.5rem 0}
+.status-line{font-weight:700;font-size:1.05rem;padding:.35rem .6rem;border:1.5px solid var(--ink);margin:.4rem 0}
+.status-line.run{background:var(--ink);color:var(--paper)}
+.est{display:grid;grid-template-columns:1fr 1fr 1fr;gap:.5rem;margin:.6rem 0}
+.est div{border:1.5px solid var(--ink);padding:.4rem .6rem}
+.est .k{font-size:.9rem;color:var(--mute)}
+.est .v{font-family:var(--sans);font-variant-numeric:tabular-nums lining-nums;font-size:2.1rem;font-weight:600;line-height:1.1}
+dl.sum{display:grid;grid-template-columns:auto 1fr;gap:.15rem .9rem;margin:.5rem 0;font-size:.98rem}
+dl.sum dt{color:var(--mute)} dl.sum dd{margin:0;font-family:var(--sans);font-variant-numeric:tabular-nums}
+.btns{display:flex;flex-wrap:wrap;gap:.5rem;margin-top:.5rem}
+.hint{font-size:.9rem;color:var(--mute);margin:.35rem 0 0}
+
+table{width:100%;border-collapse:collapse;font-size:.98rem}
+th,td{border:1px solid var(--ink);padding:.3rem .45rem;text-align:left}
+th{background:var(--wash);font-weight:700}
+td.n,th.n{text-align:right;font-family:var(--sans);font-variant-numeric:tabular-nums}
+td input{width:5.5rem;padding:.2rem .3rem;text-align:right}
+td input.txt{width:6.5rem;text-align:left}
+td button{padding:.15rem .5rem}
+.tablewrap{overflow-x:auto}
+.synth{font-style:italic}
+.results{display:grid;grid-template-columns:minmax(0,1.5fr) minmax(0,1fr);gap:1rem;margin-top:1rem}
+.stats table td,.stats table th{font-size:.95rem}
+#scatter{height:260px}
+.tag{display:inline-block;border:1.5px solid var(--ink);padding:0 .45rem;font-weight:700;font-size:.9rem}
+.tag.inv{background:var(--ink);color:var(--paper)}
+
+dialog{border:2px solid var(--ink);padding:1.2rem 1.4rem;max-width:760px;width:92vw;background:var(--paper);color:var(--ink)}
+dialog::backdrop{background:rgba(0,0,0,.45)}
+dialog h2{font-size:1.4rem;margin-bottom:.6rem}
+.fields{display:grid;grid-template-columns:repeat(2,1fr);gap:.7rem 1rem}
+.fields input,.fields select{width:100%}
+.formula{font-family:var(--sans);font-size:1.15rem;border:1.5px solid var(--ink);padding:.6rem .8rem;margin:.6rem 0;text-align:center}
+.flow{display:flex;flex-wrap:wrap;gap:.4rem;align-items:center;margin:.6rem 0}
+.flow span{border:1.5px solid var(--ink);padding:.25rem .55rem;font-size:.95rem}
+.flow i{font-style:normal}
+
+body.demo .hide-demo{display:none!important}
+body.demo .tile .v{font-size:3.6rem}
+body.demo #chartP,body.demo #chartL{height:260px}
+body.demo .tile .k{font-size:1.15rem}
+body.demo .grid2{grid-template-columns:minmax(0,1.3fr) minmax(0,1fr)}
+@media (max-width:1100px){.tiles{grid-template-columns:repeat(3,1fr)}.grid2,.results{grid-template-columns:1fr}}
+@media (prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
+</style>
+</head>
+<body>
+<header>
+  <div class="brand"><h1>AquaWatt</h1><span>Team Bahaav</span></div>
+  <div class="conn">
+    <button id="btnConnect" class="solid">Connect hardware</button>
+    <button id="btnDisconnect" hidden>Disconnect</button>
+    <span class="status"><span id="dot" class="dot"></span><span id="statusText">Not connected</span></span>
+
+        <select id="speed" class="hide-demo" aria-label="Replay speed"><option value="1">1x</option><option value="5" selected>5x</option><option value="20">20x</option><option value="0">Instant</option></select>
+    <button id="btnStopReplay" hidden>Stop replay</button>
+    <input id="fileReplay" type="file" accept=".csv,.txt" hidden>
+  </div>
+  <div class="tools">
+    <button id="btnDemo" title="Shortcut: D">Presentation view</button>
+    <button id="btnHow">How it works</button>
+    <button id="btnSettings" class="hide-demo">Settings</button>
+  </div>
+</header>
+<div id="banner"></div>
+<div id="msg"></div>
+<div id="alerts" aria-live="polite"></div>
+
+<main>
+  <section class="tiles" aria-label="Live readings">
+    <div class="tile" id="tPower"><div class="k">Pump power</div><div class="v"><span id="vPower">–</span><span class="u">W</span></div><div class="s" id="sPower">&nbsp;</div></div>
+    <div class="tile"><div class="k">Voltage at pump</div><div class="v"><span id="vVolt">–</span><span class="u">V</span></div><div class="s" id="sVolt">&nbsp;</div></div>
+    <div class="tile"><div class="k">Current</div><div class="v"><span id="vCur">–</span><span class="u">A</span></div><div class="s" id="sCur">&nbsp;</div></div>
+    <div class="tile"><div class="k">Distance to water</div><div class="v"><span id="vDist">–</span><span class="u">cm</span></div><div class="s" id="sDist">&nbsp;</div></div>
+    <div class="tile"><div class="k">Energy this run</div><div class="v"><span id="vEnergy">–</span><span class="u">Wh</span></div><div class="s" id="sEnergy">&nbsp;</div></div>
+    <div class="tile" id="tPump"><div class="k">Pump</div><div class="v"><span id="vPump">–</span></div><div class="s" id="sPump">&nbsp;</div></div>
+  </section>
+  <p class="note"><b></b> </p>
+  <p class="note" id="noteNominal" style="display:none"><b></b> Voltage, current, power and energy show the pump's rated values whenever the water level shows the pump running. They are not measurements, and litres are not estimated from them.</p>
+
+  <div class="grid2">
+    <div class="charts">
+      <div class="card"><h2>Pump power</h2><div class="sub">Last <span id="winP">120</span> seconds. Grey bands show when the pump was on.</div><canvas id="chartP"></canvas></div>
+      <div class="card"><h2>Water level</h2><div class="sub">Distance from the sensors to the water, in cm. The axis is flipped: a line going down means the water is going down.</div><canvas id="chartL"></canvas></div>
+    </div>
+
+    <div class="card" id="runCard">
+      <h2>Run</h2>
+      <div class="sub">The portal starts and stops a run by itself when the pump switches on and off.</div>
+      <div class="row">
+        <div><label for="runId">Run number</label><input id="runId" type="number" min="1" step="1" class="num"></div>
+        <div><label for="head">Head (cm)</label><input id="head" type="number" step="0.1" class="num" placeholder="outlet height"></div>
+        <div><label for="notes">Notes</label><input id="notes" type="text" value="normal"></div>
+      </div>
+      <div class="hint">Head is the height of the outlet above the starting water surface. Enter it before the run.</div>
+      <div id="runStatus" class="status-line">Waiting for the pump to start.</div>
+      <div class="est">
+        <div><div class="k">Estimated litres</div><div class="v" id="estL">–</div></div>
+        <div><div class="k">Measured litres</div><div class="v"><input id="truthL" type="number" step="0.001" min="0" class="num" style="width:100%;font-size:1.5rem;padding:.2rem .3rem" placeholder="from flask"></div></div>
+        <div><div class="k">Difference</div><div class="v" id="errL">–</div></div>
+      </div>
+      <div class="hint" id="estHint">Type the measured litres from the flask after the run. The level sensors are never used as the measured value.</div>
+      <dl class="sum" id="runSum"></dl>
+      <div class="btns">
+        <button id="btnCal" disabled>Calibrate with this run</button>
+        <button id="btnStopRun" disabled>End run now</button>
+        <button id="btnDiscard" disabled>Discard run</button>
+      </div>
+      <div class="hint">Efficiency (eta): <b class="num" id="etaNow">not calibrated</b></div>
+    </div>
+  </div>
+
+  <div class="results hide-demo">
+    <div class="card">
+      <h2>Runs</h2>
+      <div class="sub">Edit the head, notes or measured litres in any row. Everything is saved in this browser.</div>
+      <div class="tablewrap"><table id="runsTable"><thead></thead><tbody></tbody></table></div>
+      <div class="btns">
+        <button id="btnFit">Fit eta from all normal runs</button>
+        <button id="btnRunsCsv">Download runs.csv</button>
+        <button id="btnZip">Download everything (zip)</button>
+        <button id="btnTableCsv">Download results table</button>
+        <button id="btnClearSynth">Remove synthetic runs</button>
+        <button id="btnClearAll">Clear all data</button>
+      </div>
+      <div class="hint">The zip holds runs.csv and data/run_N.csv for our Python analysis. Synthetic runs are never exported.</div>
+    </div>
+    <div class="card stats">
+      <h2>Accuracy</h2>
+      <div id="statsBox"></div>
+      <canvas id="scatter"></canvas>
+      <div class="hint">Estimated against measured litres. The dashed line is a perfect match.</div>
+    </div>
+  </div>
+</main>
+
+<dialog id="dlgSettings">
+  <h2>Settings</h2>
+  <div class="fields">
+    <div><label for="sMode">Mode</label><select id="sMode"><option value="DC">DC (12 V pump)</option><option value="AC">AC (field version)</option></select></div>
+    <div><label for="sPon">Pump counts as on above (W)</label><input id="sPon" type="number" step="0.1" class="num"></div>
+    <div><label for="sN">Samples needed to switch state</label><input id="sN" type="number" step="1" min="1" class="num"></div>
+    <div><label for="sWin">Chart window (seconds)</label><select id="sWin"><option>60</option><option>120</option><option>300</option></select></div>
+    <div><label for="sRho">Water density (kg/m3)</label><input id="sRho" type="number" step="0.1" class="num"></div>
+    <div><label for="sG">Gravity (m/s2)</label><input id="sG" type="number" step="0.01" class="num"></div>
+    <div><label for="sEta">Efficiency eta (blank = not calibrated)</label><input id="sEta" type="number" step="0.0001" class="num"></div>
+    <div><label for="sAgree">Level sensors must agree within (cm)</label><input id="sAgree" type="number" step="0.1" class="num"></div>
+    <div><label for="sSensorH">Sensor height above container bottom (cm, optional)</label><input id="sSensorH" type="number" step="0.1" class="num"></div>
+    <div><label for="sArea">Container cross-section (cm2, optional)</label><input id="sArea" type="number" step="0.1" class="num"></div>
+  </div>
+  <h3 style="margin-top:1rem">Level calibration helper</h3>
+  <div class="hint">Add water in steps (for example 0.5 L each time). After every step, wait for the water to settle, enter the total litres added and press Record. The fit gives the container area.</div>
+  <div class="btns" style="align-items:end">
+    <div><label for="calVol">Total litres added</label><input id="calVol" type="number" step="0.01" class="num" style="width:8rem"></div>
+    <button id="btnCalRec">Record level</button>
+    <button id="btnCalUse">Use fitted area</button>
+    <button id="btnCalClear">Clear steps</button>
+  </div>
+  <div id="calOut" class="hint" style="margin-top:.5rem"></div>
+  <h3 style="margin-top:1rem">Testing</h3>
+  <div class="hint">Replays built-in synthetic data. It is labelled as synthetic and never exported.</div>
+  <div class="btns"><button id="btnSynth">Replay synthetic sample</button></div>
+  <div class="btns" style="justify-content:flex-end;margin-top:1rem"><button id="btnSetClose" class="solid">Done</button></div>
+</dialog>
+
+<dialog id="dlgHow">
+  <h2>How AquaWatt works</h2>
+  <p>A pump uses electrical energy to lift water. If we know the energy, the height the water is lifted (the head) and how efficient the pump is, we can work out how many litres were pumped.</p>
+  <div class="formula">litres = 1000 x eta x energy (J) / (density x gravity x head)</div>
+  <div class="flow"><span>Power sensor</span><i>+</i><span>Level sensors</span><i>&rarr;</i><span>ESP32 board</span><i>&rarr;</i><span>Laptop</span><i>&rarr;</i><span>This portal</span><i>&rarr;</i><span>Estimated litres</span></div>
+  <p><b>1. Measure.</b> The power sensor gives the pump's voltage and current. Two ultrasonic sensors measure the distance to the water.</p>
+  <p><b>2. Calibrate once.</b> We pump a known volume (the measured litres from the flask). That sets eta for this pump.</p>
+  <p><b>3. Estimate.</b> From then on, the portal turns each run's energy and head into litres, and we compare it with what the flask shows.</p>
+  <p><b>What this setup is.</b> A DC scale model with a 12 V pump. The field unit reads AC power with a clamp sensor. This setup does not prove AC accuracy or accuracy in real wells.</p>
+  <p class="hint">Shortcuts: D presentation view, F full screen, Space end the current run, R discard the current run.</p>
+  <div class="btns" style="justify-content:flex-end"><button id="btnHowClose" class="solid">Close</button></div>
+</dialog>
+
+<script>
+"use strict";
+/* ============ helpers ============ */
+const $ = (s, el=document) => el.querySelector(s);
+const isNum = v => typeof v === "number" && Number.isFinite(v);
+const fmt = (v, d=2) => isNum(v) ? v.toFixed(d) : "–";
+const median = a => { const b = a.filter(isNum).slice().sort((x,y)=>x-y); if(!b.length) return NaN; const m=b.length>>1; return b.length%2? b[m] : (b[m-1]+b[m])/2; };
+const mean = a => { const b=a.filter(isNum); return b.length? b.reduce((x,y)=>x+y,0)/b.length : NaN; };
+const clampStr = s => String(s==null?"":s);
+function mulberry32(a){return function(){a|=0;a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}}
+
+/* ============ storage ============ */
+const LS = {
+  get(k,d){ try{ const v=localStorage.getItem(k); return v==null? d : JSON.parse(v);}catch(e){return d;} },
+  set(k,v){ try{ localStorage.setItem(k, JSON.stringify(v)); return true;}catch(e){ showMsg("The browser storage is full or blocked. Download your data now."); return false;} },
+  raw(k,v){ try{ if(v==null) localStorage.removeItem(k); else localStorage.setItem(k,v);}catch(e){} },
+  rawGet(k){ try{ return localStorage.getItem(k);}catch(e){return null;} }
+};
+
+/* ============ state ============ */
+const DEFAULTS = {mode:"DC", pOn:1.0, nOn:3, rho:997, g:9.81, eta:null, sensorH:null, area:null, agree:2.0, win:120};
+const S = {
+  settings: Object.assign({}, DEFAULTS, LS.get("aw_settings", {})),
+  runs: [], nextRunId: 1,
+  ring: [], recent: [], latest: null,
+  session: {kind:null, src:null, active:false}, // kind: live|replay
+  ignored: 0, lastValidWall: 0, connected:false,
+  focusRun: null, calSteps: LS.get("aw_cal", []),
+  nom: {on:false,onN:0,offN:0,E:0,lastT:null,hist:[]}, nomActive:false
+};
+let RE = {state:"idle", cand:[], run:null, offN:0, pendOn:0, tail:null};
+let tBase=0, lastMs=null, tLast=0;
+const alertsMap = new Map();
+let port=null, reader=null, wantLive=false, replayToken=0;
+
+/* ============ nominal power (used only while the power sensor sends no data) ============ */
+// Set W and V from the pump label. These are RATED values, not measurements.
+const NOMINAL = {V:12.0, W:5.0, win:6, rateOn:0.06, rateOff:0.025};
+function levelSlope(h){ const n=h.length; let st=0,sd=0; for(const p of h){st+=p.t;sd+=p.d;} const mt=st/n, md=sd/n; let num=0,den=0; for(const p of h){num+=(p.t-mt)*(p.d-md);den+=(p.t-mt)*(p.t-mt);} return den>0? num/den : 0; }
+function applyNominal(s, noPower){
+  const N=S.nom;
+  if(!noPower){ S.nomActive=false; N.on=false; N.onN=0; N.offN=0; N.hist.length=0; N.lastT=null; return; }
+  S.nomActive=true;
+  if(isNum(s.d)) N.hist.push({t:s.t,d:s.d});
+  while(N.hist.length && s.t-N.hist[0].t>NOMINAL.win) N.hist.shift();
+  const rate = N.hist.length>=8 ? levelSlope(N.hist) : 0;      // cm per second, either direction
+  if(!N.on){ if(Math.abs(rate)>NOMINAL.rateOn){ N.onN++; if(N.onN>=2){ N.on=true; N.offN=0; } } else N.onN=0; }
+  else { if(Math.abs(rate)<NOMINAL.rateOff){ N.offN++; if(N.offN>=3){ N.on=false; N.onN=0; } } else N.offN=0; }
+  s.V = N.on? NOMINAL.V : 0; s.P = N.on? NOMINAL.W : 0; s.I = s.V>0? s.P/s.V : 0; s.PF = 1;
+  if(N.lastT!=null) N.E += s.P*(s.t-N.lastT)/3600; N.lastT = s.t; s.E = N.E; s.nominal = true;
+}
+
+/* ============ parser ============ */
+function parseLine(line){
+  line = line.replace(/\r/g,"").trim();
+  if(!line) return {kind:"blank"};
+  if(line[0]==="#") return {kind:"comment", text:line};
+  const p = line.split(",");
+  if(p[0].trim()==="ms") return {kind:"header", cols:p.length};
+  if((p.length!==7 && p.length!==9) || !/^\d+$/.test(p[0].trim())) return {kind:"bad"};
+  const num = x => { x=x.trim().toLowerCase(); if(x===""||x==="nan"||x==="inf"||x==="-inf") return NaN; const v=Number(x); return Number.isFinite(v)? v : NaN; };
+  const s = {ms:Number(p[0]), V:num(p[1]), I:num(p[2]), P:num(p[3]), PF:num(p[4]), E:num(p[5]), d:num(p[6]),
+             d1: p.length===9? num(p[7]) : NaN, d2: p.length===9? num(p[8]) : NaN};
+  for(const k of ["d","d1","d2"]) if(!(s[k]>=2 && s[k]<=400)) s[k]=NaN;
+  return {kind:"sample", s};
+}
+function stamp(s){
+  if(lastMs!==null && s.ms < lastMs){ tBase = tLast + 0.5 - s.ms/1000; s.restart = true; }
+  s.t = tBase + s.ms/1000; lastMs = s.ms; tLast = s.t; return s;
+}
+
+/* ============ session ============ */
+function resetSession(kind, src){
+  S.session = {kind, src, active:true};
+  S.ring=[]; S.recent=[]; S.latest=null; tBase=0; lastMs=null; tLast=0; S.ignored=0;
+  RE = {state:"idle", cand:[], run:null, offN:0, pendOn:0, tail:null};
+  alertsMap.clear(); S.invalidD=0; S.nanPow=0; S.lastD=NaN; S.nom={on:false,onN:0,offN:0,E:0,lastT:null,hist:[]}; S.nomActive=false;
+  S.lastValidWall = performance.now();
+  updateBanner(); renderAll();
+}
+function updateBanner(){
+  const b=$("#banner"); const src=S.session.src;
+  if(S.session.kind==="replay" && src==="SYNTHETIC"){ b.style.display="block"; b.textContent="Synthetic demo data. This is not a measurement."; }
+  else if(S.session.kind==="replay"){ b.style.display="block"; b.textContent="Replay of a recorded file. This is not live data."; }
+  else b.style.display="none";
+}
+function showMsg(t){ const m=$("#msg"); if(!t){m.style.display="none";return;} m.style.display="block"; m.textContent=t; }
+
+/* ============ ingest ============ */
+function ingestLine(line){
+  const r = parseLine(line);
+  if(r.kind==="sample"){ handleSample(stamp(r.s)); }
+  else if(r.kind==="bad"){ S.ignored++; }
+  else if(r.kind==="comment"){
+    if(/INA219 NOT FOUND/i.test(r.text)) setAlert("ina","The power sensor (INA219) was not found by the board. Check its four wires.",true,20000);
+    const m = r.text.match(/head_cm\s*=\s*([0-9.]+)/);
+    if(m && S.session.src==="SYNTHETIC") $("#head").value = m[1];
+  }
+}
+function handleSample(s){
+  S.lastValidWall = performance.now();
+  const noPow = !isNum(s.V)&&!isNum(s.I)&&!isNum(s.P);
+  applyNominal(s, noPow);
+  S.ring.push(s); if(S.ring.length>3600) S.ring.shift();
+  S.latest = s;
+  // checks
+  if(!isNum(s.d)) S.invalidD++; else S.invalidD=0;
+  setAlert("level","The level sensors are not reading. Check their wires and the distance to the water.", S.invalidD>=5);
+  setAlert("nominal","", noPow);
+  if(isNum(s.d1)&&isNum(s.d2)){ const df=Math.abs(s.d1-s.d2); setAlert("mismatch","The two level sensors disagree by "+df.toFixed(1)+" cm.", df>S.settings.agree); }
+  if(isNum(s.d) && isNum(S.lastD) && Math.abs(s.d-S.lastD)>5) setAlert("jump","The water level jumped by more than 5 cm in one sample.", true, 8000);
+  if(isNum(s.d)) S.lastD=s.d;
+  engine(s);
+  scheduleRender();
+}
+
+/* ============ run engine ============ */
+function engine(s){
+  const st=S.settings, n=Math.max(1,st.nOn|0);
+  S.recent.push(s); if(S.recent.length>80) S.recent.shift();
+  if(RE.tail){ RE.tail.run.raw.push(s); RE.tail.n++; if(RE.tail.n>=20){ persistRaw(RE.tail.run); RE.tail=null; } }
+  const isOn = s.P > st.pOn;
+  if(RE.state==="idle"){
+    if(isOn){ RE.cand.push(s); if(RE.cand.length>=n) startRun(); } else RE.cand.length=0;
+  } else if(RE.state==="running"){
+    RE.run.samples.push(s);
+    if(isOn){ RE.offN=0; RE.run.lastOn = RE.run.samples.length-1; }
+    else { RE.offN++; if(RE.offN>=n){ RE.state="finishing"; RE.run.endIdx = RE.run.lastOn; RE.pendOn=0; } }
+  } else if(RE.state==="finishing"){
+    RE.run.samples.push(s);
+    if(isOn) RE.pendOn++; else RE.pendOn=0;
+    const post = RE.run.samples.length-(RE.run.endIdx+1);
+    if(RE.pendOn>=n){ const keep=RE.run.samples.slice(-n); finalizeRun(); RE.cand=keep; startRun(); }
+    else if(post>=10 || s.t - RE.run.samples[RE.run.endIdx].t > 20) finalizeRun();
+  }
+}
+function startRun(){
+  const cand=RE.cand, st=S.settings;
+  const pre = S.recent.slice(Math.max(0,S.recent.length-cand.length-20), S.recent.length-cand.length);
+  const src = S.session.kind==="live" ? "LIVE" : (S.session.src==="SYNTHETIC" ? "SYNTHETIC" : "REPLAY");
+  const runIdIn = parseInt($("#runId").value,10);
+  const run = {id: Number.isFinite(runIdIn)? runIdIn : S.nextRunId, src, head:null, notes:"normal", pre, samples:cand.slice(), raw:[],
+               lastOn:cand.length-1, endIdx:null, truth_L:null, E_J:null, duration:null, meanP:NaN, meanV:NaN, meanPF:NaN, before:NaN, after:NaN, drawdown:NaN, tStart:cand[0].t, nominal:!!cand[0].nominal};
+  RE.run=run; RE.state="running"; RE.offN=0; RE.cand=[]; S.focusRun=null;
+  $("#truthL").value="";
+}
+function validD(arr){ return arr.map(x=>x.d).filter(isNum); }
+function computeMetrics(run, partialUntil){
+  const on = run.samples.slice(0, (run.endIdx==null? run.samples.length : run.endIdx+1));
+  const out = {};
+  out.duration = on.length>1 ? on[on.length-1].t - on[0].t : 0;
+  let E=0; for(let i=1;i<on.length;i++){ if(isNum(on[i].P)&&isNum(on[i-1].P)) E += (on[i].P+on[i-1].P)/2*(on[i].t-on[i-1].t); }
+  out.E_J = E;
+  const t0 = on[0].t, steady = on.filter(x=>x.t-t0>3);
+  const base = steady.length? steady : on;
+  out.meanP = mean(base.map(x=>x.P)); out.meanV = mean(base.map(x=>x.V)); out.meanPF = mean(base.map(x=>x.PF));
+  const bv = validD(run.pre.slice(-10)); out.before = bv.length>=2 ? median(bv) : NaN;
+  if(run.endIdx!=null){
+    const av = validD(run.samples.slice(run.endIdx+1, run.endIdx+11)); out.after = av.length>=2 ? median(av) : NaN;
+  } else {
+    const rec = validD(run.samples.slice(-3)); out.after = rec.length? median(rec) : NaN;
+  }
+  out.drawdown = (isNum(out.before)&&isNum(out.after)) ? out.after-out.before : NaN;
+  return out;
+}
+function finalizeRun(){
+  const run=RE.run; if(!run) return;
+  const m=computeMetrics(run); Object.assign(run, m);
+  const hv=parseFloat($("#head").value); run.head = Number.isFinite(hv)? hv : null;
+  run.notes = $("#notes").value.trim() || "normal";
+  run.raw = run.pre.concat(run.samples);
+  const post = run.samples.length-(run.endIdx+1);
+  RE.tail = {run, n:post};
+  if(run.src==="SYNTHETIC" && run.head!=null){
+    const H=computeH(run), eta=0.06-0.03*run.head/100, rng=mulberry32(run.id*97+13);
+    const g=Math.sqrt(-2*Math.log(rng()+1e-9))*Math.cos(2*Math.PI*rng());
+    if(H>0) run.truth_L = 1000*eta*run.E_J/(S.settings.rho*S.settings.g*H)*(1+0.02*g);
+  }
+  S.runs = S.runs.filter(r=>!(r.id===run.id && r.src===run.src));
+  S.runs.push(run); S.runs.sort((a,b)=>a.id-b.id);
+  S.nextRunId = Math.max(S.nextRunId, run.id+1); $("#runId").value = S.nextRunId;
+  S.focusRun = run; RE.state="idle"; RE.run=null; RE.offN=0; RE.pendOn=0;
+  if(run.truth_L!=null) $("#truthL").value = run.truth_L.toFixed(3); else $("#truthL").value="";
+  persistRuns(); if(run.raw.length) persistRaw(run);
+  scheduleRender(true);
+}
+function discardCurrent(){ RE.state="idle"; RE.run=null; RE.cand=[]; RE.offN=0; RE.pendOn=0; scheduleRender(true); }
+function endRunNow(){
+  if(RE.state==="running"){ RE.run.endIdx = RE.run.lastOn; finalizeRun(); }
+  else if(RE.state==="finishing") finalizeRun();
+}
+
+/* ============ calculations ============ */
+function computeH(run){ if(run.head==null) return null; const dd=isNum(run.drawdown)? run.drawdown : 0; return (run.head + 0.5*dd)/100; }
+function estL(run, eta){
+  if(run.nominal) return null;
+  eta = (eta===undefined)? S.settings.eta : eta;
+  if(!isNum(eta) || run.head==null || !isNum(run.E_J) || run.E_J<=0) return null;
+  const H=computeH(run); if(!(H>0)) return null;
+  return 1000*eta*run.E_J/(S.settings.rho*S.settings.g*H);
+}
+function etaFromRun(run){
+  if(run.nominal) return null;
+  const H=computeH(run); if(!(H>0) || !(run.truth_L>0) || !(run.E_J>0)) return null;
+  return S.settings.rho*S.settings.g*H*(run.truth_L/1000)/run.E_J;
+}
+function fitPoints(){ return S.runs.filter(r=>!r.nominal && String(r.notes).toLowerCase()==="normal" && r.truth_L>0 && r.E_J>0 && r.head!=null && computeH(r)>0); }
+function etaFit(runs){
+  let num=0, den=0; for(const r of runs){ num += S.settings.rho*S.settings.g*computeH(r)*(r.truth_L/1000); den += r.E_J; }
+  return den>0? num/den : null;
+}
+function metrics(pairs){ // pairs: [{est,truth}]
+  const n=pairs.length; if(!n) return null;
+  const mape = pairs.reduce((a,p)=>a+Math.abs(p.est-p.truth)/p.truth,0)/n*100;
+  const mae = pairs.reduce((a,p)=>a+Math.abs(p.est-p.truth),0)/n;
+  const mt = pairs.reduce((a,p)=>a+p.truth,0)/n;
+  const ssr = pairs.reduce((a,p)=>a+(p.truth-p.est)**2,0), sst = pairs.reduce((a,p)=>a+(p.truth-mt)**2,0);
+  return {n, mape, mae, r2: sst>0? 1-ssr/sst : NaN};
+}
+function statSet(){
+  const real = S.runs.filter(r=>r.src!=="SYNTHETIC" && !r.nominal);
+  const useSynth = real.length===0;
+  const runs = useSynth ? S.runs.filter(r=>!r.nominal) : real;
+  const pts = runs.filter(r=>String(r.notes).toLowerCase()==="normal" && r.truth_L>0 && r.E_J>0 && r.head!=null && computeH(r)>0);
+  return {runs, pts, synthetic:useSynth};
+}
+function computeStats(){
+  const {pts, synthetic} = statSet(); const out={synthetic, n:pts.length, rows:[], points:[]};
+  const eta=S.settings.eta;
+  if(isNum(eta)){ const pr=pts.map(r=>({est:estL(r,eta),truth:r.truth_L})); out.rows.push({label:"Using the eta set now", m:metrics(pr)}); out.points=pr; }
+  if(pts.length>=3){
+    const ef=etaFit(pts); const pr=pts.map(r=>({est:1000*ef*r.E_J/(S.settings.rho*S.settings.g*computeH(r)), truth:r.truth_L}));
+    out.rows.push({label:"Fitted on all runs (in-sample, optimistic)", m:metrics(pr)});
+    if(!isNum(eta)) out.points=pr;
+    const heads=[...new Set(pts.map(r=>r.head))];
+    if(heads.length>=3){
+      const pr2=[]; for(const h of heads){ const tr=pts.filter(r=>r.head!==h), te=pts.filter(r=>r.head===h); const e=etaFit(tr);
+        for(const r of te) pr2.push({est:1000*e*r.E_J/(S.settings.rho*S.settings.g*computeH(r)), truth:r.truth_L}); }
+      out.rows.push({label:"Unseen heights (leave one head out)", m:metrics(pr2), honest:true});
+    } else out.rows.push({label:"Unseen heights (leave one head out)", m:null, why:"Needs runs at 3 or more different heads."});
+  }
+  return out;
+}
+
+/* ============ alerts ============ */
+function setAlert(key,msg,active,ttl){
+  const cur=alertsMap.get(key);
+  if(active){ alertsMap.set(key,{msg, until: ttl? performance.now()+ttl : null}); }
+  else if(cur && !cur.until) alertsMap.delete(key);
+}
+function tickAlerts(){
+  const now=performance.now();
+  for(const [k,v] of alertsMap) if(v.until && now>v.until) alertsMap.delete(k);
+  const live = S.session.active && (S.session.kind==="live" || replayRunning);
+  if(live){ const lost = (now-S.lastValidWall)>3000; if(lost) alertsMap.set("stream",{msg:"Data stream lost. Check the USB cable.",until:null}); else alertsMap.delete("stream"); }
+  else alertsMap.delete("stream");
+  renderAlerts(); renderStatus();
+}
+function renderAlerts(){
+  const box=$("#alerts"); box.innerHTML="";
+  if(!alertsMap.size){ const s=document.createElement("span"); s.className="noalert"; s.textContent="No alerts."; box.appendChild(s); return; }
+  for(const v of alertsMap.values()){ const s=document.createElement("span"); s.className="alert"; s.textContent=v.msg; box.appendChild(s); }
+}
+function renderStatus(){
+  const dot=$("#dot"), tx=$("#statusText"); const now=performance.now();
+  dot.className="dot";
+  if(S.session.kind==="replay" && replayRunning){ dot.classList.add("replay"); tx.textContent="Replaying ("+S.session.src.toLowerCase()+")"; return; }
+  if(S.session.kind==="replay"){ dot.classList.add("replay"); tx.textContent="Replay finished"; return; }
+  if(S.connected){
+    const age=(now-S.lastValidWall)/1000;
+    if(age<2){ dot.classList.add("live"); tx.textContent="Live, last sample "+age.toFixed(1)+" s ago"; }
+    else { dot.classList.add("wait"); tx.textContent="Connected, no data for "+Math.floor(age)+" s"; }
+  } else tx.textContent="Not connected";
+}
+
+/* ============ serial ============ */
+async function connectSerial(){
+  if(!("serial" in navigator)){ showMsg("This browser cannot talk to the board. Open the portal in Chrome or Edge on a laptop."); return; }
+  stopReplay(true);
+  try{
+    const p = await navigator.serial.requestPort();
+    await openPort(p);
+  }catch(e){
+    if(e && e.name==="NotFoundError") return; // user closed the chooser
+    serialError(e);
+  }
+}
+function serialError(e){
+  const name=e&&e.name; 
+  if(name==="InvalidStateError") showMsg("That port is already open. Close it and press Connect again.");
+  else showMsg("Could not open the port. Close Arduino Serial Monitor or logger.py, unplug and replug the USB cable, then press Connect.");
+}
+async function openPort(p){
+  await p.open({baudRate:115200});
+  port=p; wantLive=true; S.connected=true; showMsg("");
+  resetSession("live","LIVE");
+  $("#btnConnect").hidden=true; $("#btnDisconnect").hidden=false;
+  readLoop(p);
+}
+async function readLoop(p){
+  const dec=new TextDecoder(); let buf="";
+  try{
+    while(p.readable && port===p){
+      reader=p.readable.getReader();
+      try{
+        for(;;){
+          const {value,done}=await reader.read(); if(done) break;
+          buf += dec.decode(value,{stream:true}); let i;
+          while((i=buf.indexOf("\n"))>=0){ const line=buf.slice(0,i); buf=buf.slice(i+1); ingestLine(line); }
+          if(buf.length>4096) buf="";
+        }
+      } finally { reader.releaseLock(); reader=null; }
+    }
+  }catch(e){ /* cable pulled or port error */ }
+  if(port===p){ lostPort(); }
+}
+function lostPort(){
+  try{ port && port.close(); }catch(e){}
+  port=null; S.connected=false; $("#btnConnect").hidden=false; $("#btnDisconnect").hidden=true;
+  alertsMap.set("stream",{msg:"Data stream lost. The USB cable may be unplugged.",until:null}); renderAll();
+}
+async function disconnectSerial(){
+  wantLive=false; const p=port; port=null;
+  try{ if(reader) await reader.cancel(); }catch(e){}
+  try{ if(p) await p.close(); }catch(e){}
+  S.connected=false; S.session.active=false; $("#btnConnect").hidden=false; $("#btnDisconnect").hidden=true; renderAll();
+}
+if("serial" in navigator){
+  navigator.serial.addEventListener("disconnect", e=>{ if(e.target===port || e.port===port){ lostPort(); } });
+  navigator.serial.addEventListener("connect", async e=>{
+    if(wantLive && !port){ try{ await openPort(e.target || e.port); }catch(err){ /* user can press Connect */ } }
+  });
+}
+
+/* ============ replay ============ */
+let replayRunning=false;
+const sleep = ms => new Promise(r=>setTimeout(r,ms));
+async function runReplay(text, src){
+  stopReplay(true);
+  if(S.connected) await disconnectSerial();
+  const token = ++replayToken; replayRunning=true; showMsg("");
+  resetSession("replay", src);
+  $("#btnStopReplay").hidden=false;
+  const lines = text.split(/\n/); let prevMs=null;
+  const speed = parseFloat($("#speed").value);
+  for(const line of lines){
+    if(token!==replayToken) return;
+    const r=parseLine(line);
+    if(r.kind==="sample" && speed>0){
+      if(prevMs!==null){ const dt=Math.min(Math.max(r.s.ms-prevMs,0),3000)/speed; if(dt>2) await sleep(dt); }
+      prevMs=r.s.ms;
+    }
+    ingestLine(line);
+    S.lastValidWall=performance.now();
+  }
+  if(token===replayToken){
+    if(RE.state!=="idle"){ if(RE.state==="running") RE.run.endIdx=RE.run.lastOn; finalizeRun(); }
+    replayRunning=false; $("#btnStopReplay").hidden=true; renderAll();
+  }
+}
+function stopReplay(silent){
+  if(replayRunning){ replayToken++; replayRunning=false; $("#btnStopReplay").hidden=true; if(!silent) renderAll(); }
+}
+function synthLines(){
+  const rng=mulberry32(7); const gauss=()=>Math.sqrt(-2*Math.log(rng()+1e-9))*Math.cos(2*Math.PI*rng());
+  const L=["# SYNTHETIC SAMPLE DATA, NOT A MEASUREMENT","ms,V,I,P,PF,E_Wh,dist_cm,dist1_cm,dist2_cm"];
+  let ms=1520,E=0,d0=22.4; const heads=[20,40,60,80,100];
+  for(const h of heads){
+    L.push("# head_cm="+h);
+    const nPre=22,nOn=70,nPost=24,P0=6.4-0.012*h,draw=0.9+0.03*h;
+    for(let i=0;i<nPre+nOn+nPost;i++){
+      const on=i>=nPre&&i<nPre+nOn; let P=on? P0+gauss()*0.06 : Math.abs(gauss()*0.004);
+      if(on&&i===nPre) P=P0+3.4; if(on&&i===nPre+1) P=P0+1.2;
+      const V=on? 11.82+gauss()*0.02 : 0.03, I=on? P/V : 0; E+=P*0.5/3600;
+      let d=d0+(i<nPre?0:(i<nPre+nOn? draw*(i-nPre)/nOn : draw))+gauss()*0.12;
+      const d1=d+0.15+gauss()*0.04, d2=2*d-d1;
+      L.push([ms,V.toFixed(2),I.toFixed(3),P.toFixed(3),"1.00",E.toFixed(4),d.toFixed(1),d1.toFixed(1),d2.toFixed(1)].join(","));
+      ms+=500;
+    }
+    d0+=draw;
+  }
+  return L.join("\n");
+}
+
+/* ============ persistence of runs ============ */
+function persistSettings(){ LS.set("aw_settings", S.settings); }
+function persistRuns(){
+  const slim = S.runs.filter(r=>r.src!=="SYNTHETIC").map(r=>({id:r.id,src:r.src,head:r.head,notes:r.notes,truth_L:r.truth_L,E_J:r.E_J,duration:r.duration,meanP:r.meanP,meanV:r.meanV,meanPF:r.meanPF,before:r.before,after:r.after,drawdown:r.drawdown,tStart:r.tStart,nominal:r.nominal}));
+  LS.set("aw_runs", {runs:slim, next:S.nextRunId});
+}
+function rawToCsv(run){
+  const dual = run.raw.some(s=>isNum(s.d1)||isNum(s.d2));
+  const f=(v,d)=>isNum(v)? v.toFixed(d) : "nan";
+  const lines=["ms,V,I,P,PF,E_Wh,dist_cm"+(dual?",dist1_cm,dist2_cm":"")];
+  for(const s of run.raw){ lines.push([s.ms,f(s.V,2),f(s.I,3),f(s.P,3),f(s.PF,2),f(s.E,4),f(s.d,1)].concat(dual?[f(s.d1,1),f(s.d2,1)]:[]).join(",")); }
+  return lines.join("\n")+"\n";
+}
+function persistRaw(run){ if(run.src==="SYNTHETIC") return; LS.raw("aw_raw_"+run.id, rawToCsv(run)); }
+function loadSaved(){
+  const d = LS.get("aw_runs", null);
+  if(d && Array.isArray(d.runs)){
+    S.runs = d.runs.map(r=>Object.assign({samples:[],pre:[],raw:[],endIdx:null},r));
+    S.nextRunId = d.next || (S.runs.reduce((m,r)=>Math.max(m,r.id),0)+1);
+  }
+}
+
+/* ============ export ============ */
+function download(name, blobParts, type){
+  const blob = new Blob(blobParts,{type:type||"text/csv"}); const a=document.createElement("a");
+  a.href=URL.createObjectURL(blob); a.download=name; document.body.appendChild(a); a.click();
+  setTimeout(()=>{URL.revokeObjectURL(a.href); a.remove();},500);
+}
+function exportRuns(){ return S.runs.filter(r=>r.src!=="SYNTHETIC" && !r.nominal && r.truth_L>0 && r.head!=null); }
+function runsCsv(){
+  const rows=["run_id,head_cm,truth_kg,notes"];
+  for(const r of exportRuns()) rows.push([r.id,r.head,(r.truth_L*0.997).toFixed(4),'"'+String(r.notes).replace(/"/g,'""')+'"'].join(","));
+  return rows.join("\n")+"\n";
+}
+function tableCsv(){
+  const rows=["run_id,source,head_cm,notes,duration_s,energy_Wh,drawdown_cm,head_used_m,estimated_L,measured_L,error_pct,eta_used,power_source"];
+  for(const r of S.runs.filter(x=>x.src!=="SYNTHETIC")){
+    const e=estL(r), er=(e!=null&&r.truth_L>0)? (e-r.truth_L)/r.truth_L*100 : null, H=computeH(r);
+    rows.push([r.id,r.src,r.head??"",'"'+r.notes+'"',fmt(r.duration,1),fmt(r.E_J/3600,4),fmt(r.drawdown,2),H==null?"":H.toFixed(4),e==null?"":e.toFixed(3),r.truth_L??"",er==null?"":er.toFixed(2),S.settings.eta??"",r.nominal?"nominal":"measured"].join(","));
+  }
+  return rows.join("\n")+"\n";
+}
+const CRC=(()=>{const t=new Uint32Array(256);for(let n=0;n<256;n++){let c=n;for(let k=0;k<8;k++)c=c&1?0xEDB88320^(c>>>1):c>>>1;t[n]=c>>>0}return t})();
+function crc32(b){let c=0xFFFFFFFF;for(let i=0;i<b.length;i++)c=CRC[(c^b[i])&255]^(c>>>8);return(c^0xFFFFFFFF)>>>0}
+function makeZip(files){
+  const enc=new TextEncoder(), chunks=[], central=[]; let off=0;
+  const dt=new Date(), dosT=(dt.getHours()<<11)|(dt.getMinutes()<<5)|(dt.getSeconds()>>1), dosD=((dt.getFullYear()-1980)<<9)|((dt.getMonth()+1)<<5)|dt.getDate();
+  for(const f of files){
+    const nm=enc.encode(f.name), data=enc.encode(f.text), crc=crc32(data);
+    const lh=new DataView(new ArrayBuffer(30)); lh.setUint32(0,0x04034b50,true); lh.setUint16(4,20,true); lh.setUint16(6,0x0800,true); lh.setUint16(8,0,true);
+    lh.setUint16(10,dosT,true); lh.setUint16(12,dosD,true); lh.setUint32(14,crc,true); lh.setUint32(18,data.length,true); lh.setUint32(22,data.length,true); lh.setUint16(26,nm.length,true); lh.setUint16(28,0,true);
+    chunks.push(new Uint8Array(lh.buffer),nm,data);
+    const ch=new DataView(new ArrayBuffer(46)); ch.setUint32(0,0x02014b50,true); ch.setUint16(4,20,true); ch.setUint16(6,20,true); ch.setUint16(8,0x0800,true); ch.setUint16(10,0,true);
+    ch.setUint16(12,dosT,true); ch.setUint16(14,dosD,true); ch.setUint32(16,crc,true); ch.setUint32(20,data.length,true); ch.setUint32(24,data.length,true); ch.setUint16(28,nm.length,true); ch.setUint32(42,off,true);
+    central.push(new Uint8Array(ch.buffer),nm); off += 30+nm.length+data.length;
+  }
+  let csize=0; for(const c of central) csize+=c.length;
+  const end=new DataView(new ArrayBuffer(22)); end.setUint32(0,0x06054b50,true); end.setUint16(8,files.length,true); end.setUint16(10,files.length,true); end.setUint32(12,csize,true); end.setUint32(16,off,true);
+  return new Blob([...chunks,...central,new Uint8Array(end.buffer)],{type:"application/zip"});
+}
+function zipAll(){
+  const runs=exportRuns(); if(!runs.length){ showMsg("Nothing to export yet. Enter the measured litres for at least one run. Synthetic runs are never exported."); return; }
+  const files=[{name:"runs.csv",text:runsCsv()},{name:"results_table.csv",text:tableCsv()}];
+  for(const r of runs){ let txt = r.raw && r.raw.length? rawToCsv(r) : LS.rawGet("aw_raw_"+r.id); if(txt) files.push({name:"data/run_"+r.id+".csv",text:txt}); }
+  const blob=makeZip(files); const a=document.createElement("a"); a.href=URL.createObjectURL(blob); a.download="aquawatt_runs.zip"; document.body.appendChild(a); a.click(); setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove();},500);
+}
+
+/* ============ charts ============ */
+function sizeCanvas(c){ const dpr=window.devicePixelRatio||1, w=c.clientWidth, h=c.clientHeight; if(c.width!==Math.round(w*dpr)||c.height!==Math.round(h*dpr)){ c.width=Math.round(w*dpr); c.height=Math.round(h*dpr); } const x=c.getContext&&c.getContext("2d"); if(!x) return null; x.setTransform(dpr,0,0,dpr,0,0); return {x,w,h}; }
+function niceTicks(lo,hi,n){ const span=hi-lo||1, raw=span/n, mag=Math.pow(10,Math.floor(Math.log10(raw))), norm=raw/mag, step=(norm>5?10:norm>2?5:norm>1?2:1)*mag; const t=[]; for(let v=Math.ceil(lo/step)*step; v<=hi+1e-9; v+=step) t.push(+v.toFixed(10)); return t; }
+function drawLine(canvas, series, opts){
+  const cx=sizeCanvas(canvas); if(!cx) return; const {x,w,h}=cx; x.clearRect(0,0,w,h);
+  const L=46,R=10,T=8,B=22, pw=w-L-R, ph=h-T-B; const tNow = S.latest? S.latest.t : 0, win=S.settings.win, t0=tNow-win;
+  const pts = S.ring.filter(s=>s.t>=t0);
+  let lo=Infinity, hi=-Infinity; for(const sr of series) for(const s of pts){ const v=sr.f(s); if(isNum(v)){ lo=Math.min(lo,v); hi=Math.max(hi,v);} }
+  if(!isFinite(lo)){ lo=0; hi=1; }
+  if(opts.zero) lo=Math.min(0,lo); const pad=(hi-lo)*0.12||1; hi+=pad; if(!opts.zero) lo-=pad;
+  if(opts.minSpan && hi-lo<opts.minSpan){ const m=(hi+lo)/2; lo=m-opts.minSpan/2; hi=m+opts.minSpan/2; }
+  const X=t=>L+(t-t0)/win*pw, Y=v=> opts.flip? T+(v-lo)/(hi-lo)*ph : T+ph-(v-lo)/(hi-lo)*ph;
+  // pump bands
+  x.fillStyle="#e2e2e2"; let a=null;
+  for(let i=0;i<pts.length;i++){ const on=pts[i].P>S.settings.pOn; if(on&&a===null) a=pts[i].t; if((!on||i===pts.length-1)&&a!==null){ const b=on? pts[i].t : pts[i-1].t; x.fillRect(X(a),T,Math.max(1,X(b)-X(a)),ph); a=null; } }
+  // grid + axes
+  x.strokeStyle="#bdbdbd"; x.lineWidth=1; x.fillStyle="#000"; x.font="12px Segoe UI, Arial, sans-serif"; x.textAlign="right"; x.textBaseline="middle";
+  for(const v of niceTicks(lo,hi,4)){ const y=Y(v); x.beginPath(); x.moveTo(L,y); x.lineTo(L+pw,y); x.stroke(); x.fillText(String(+v.toFixed(2)),L-6,y); }
+  x.textAlign="center"; x.textBaseline="top"; for(const sec of [win,Math.round(win*0.75),Math.round(win/2),Math.round(win/4),0]){ const xx=X(tNow-sec); x.fillText(sec===0?"now":"-"+sec+" s",xx,T+ph+5); }
+  x.strokeStyle="#000"; x.lineWidth=1.5; x.strokeRect(L,T,pw,ph);
+  // lines
+  for(const sr of series){
+    x.beginPath(); x.strokeStyle=sr.color; x.lineWidth=sr.w; x.setLineDash(sr.dash||[]); let pen=false, prevT=null;
+    for(const s of pts){ const v=sr.f(s); if(!isNum(v) || s.restart || (prevT!==null && s.t-prevT>3)){ pen=false; if(!isNum(v)){prevT=null; continue;} }
+      const px=X(s.t), py=Y(v); if(!pen){ x.moveTo(px,py); pen=true; } else x.lineTo(px,py); prevT=s.t; }
+    x.stroke(); x.setLineDash([]);
+  }
+  if(!pts.length){ x.fillStyle="#555"; x.textAlign="center"; x.textBaseline="middle"; x.font="15px Cambria, serif"; x.fillText("No data yet. Connect the hardware or start a replay.",L+pw/2,T+ph/2); }
+}
+function drawScatter(canvas, pts){
+  const cx=sizeCanvas(canvas); if(!cx) return; const {x,w,h}=cx; x.clearRect(0,0,w,h);
+  const L=44,R=12,T=10,B=34, pw=w-L-R, ph=h-T-B;
+  let mx=0.1; for(const p of pts){ mx=Math.max(mx,p.est,p.truth); } mx*=1.12;
+  const X=v=>L+v/mx*pw, Y=v=>T+ph-v/mx*ph;
+  x.strokeStyle="#bdbdbd"; x.fillStyle="#000"; x.font="12px Segoe UI, Arial, sans-serif"; x.lineWidth=1; x.textAlign="right"; x.textBaseline="middle";
+  for(const v of niceTicks(0,mx,4)){ x.beginPath(); x.moveTo(L,Y(v)); x.lineTo(L+pw,Y(v)); x.stroke(); x.fillText(String(+v.toFixed(2)),L-6,Y(v)); }
+  x.textAlign="center"; x.textBaseline="top"; for(const v of niceTicks(0,mx,4)) x.fillText(String(+v.toFixed(2)),X(v),T+ph+4);
+  x.strokeStyle="#000"; x.lineWidth=1.5; x.strokeRect(L,T,pw,ph);
+  x.setLineDash([5,4]); x.beginPath(); x.moveTo(X(0),Y(0)); x.lineTo(X(mx),Y(mx)); x.stroke(); x.setLineDash([]);
+  x.fillStyle="#000"; for(const p of pts){ x.beginPath(); x.arc(X(p.truth),Y(p.est),4.5,0,7); x.fill(); }
+  x.font="13px Cambria, serif"; x.textAlign="center"; x.textBaseline="bottom"; x.fillText("Measured litres",L+pw/2,h-2);
+  x.save(); x.translate(12,T+ph/2); x.rotate(-Math.PI/2); x.textBaseline="top"; x.fillText("Estimated litres",0,0); x.restore();
+  if(!pts.length){ x.fillStyle="#555"; x.textAlign="center"; x.textBaseline="middle"; x.font="14px Cambria, serif"; x.fillText("Needs runs with measured litres and an eta.",L+pw/2,T+ph/2); }
+}
+
+/* ============ rendering ============ */
+let rafPending=false, fullPending=false;
+function scheduleRender(full){ if(full) fullPending=true; if(rafPending) return; rafPending=true; requestAnimationFrame(()=>{ rafPending=false; renderLive(); if(fullPending){ fullPending=false; renderAll(); } }); }
+function renderLive(){
+  const s=S.latest, st=S.settings;
+  const setV=(id,v)=>{ $(id).textContent=v; };
+  setV("#vPower", s&&isNum(s.P)? fmt(s.P,st.mode==="DC"?2:1):"–");
+  setV("#vVolt", s&&isNum(s.V)? fmt(s.V,2):"–");
+  setV("#vCur", s&&isNum(s.I)? fmt(s.I,3):"–");
+  const nomTxt = S.nomActive ? "nominal rating" : "\u00a0";
+  $("#sPower").textContent=nomTxt; $("#sVolt").textContent=nomTxt; $("#sCur").textContent=nomTxt;
+  $("#noteNominal").style.display = S.nomActive ? "block" : "none";
+  setV("#vDist", s&&isNum(s.d)? fmt(s.d,1):"–");
+  let sd="&nbsp;";
+  if(s&&(isNum(s.d1)||isNum(s.d2))){ const both=isNum(s.d1)&&isNum(s.d2); sd="S1 "+fmt(s.d1,1)+" | S2 "+fmt(s.d2,1)+(both? (Math.abs(s.d1-s.d2)<=st.agree? ", agree":", disagree"):""); }
+  if(s&&isNum(s.d)&&isNum(st.sensorH)) sd += (sd==="&nbsp;"?"":"; ")+"water height "+fmt(st.sensorH-s.d,1)+" cm";
+  $("#sDist").innerHTML = sd;
+  const on = s&&s.P>st.pOn;
+  $("#tPump").classList.toggle("on", !!on); $("#tPower").classList.toggle("on", !!on);
+  setV("#vPump", s&&isNum(s.P)? (on?"ON":"OFF") : "–");
+  $("#sPump").textContent = (RE.state==="running"? "Run "+RE.run.id+" in progress" : RE.state==="finishing"? "Finishing run "+RE.run.id : "Waiting");
+  // energy this run
+  if(RE.run){ const m=computeMetrics(RE.run); setV("#vEnergy", fmt(m.E_J/3600,4)); $("#sEnergy").textContent="running for "+fmt(m.duration,0)+" s"+(S.nomActive?" (nominal)":""); }
+  else if(S.focusRun){ setV("#vEnergy", fmt(S.focusRun.E_J/3600,4)); $("#sEnergy").textContent="last run ("+fmt(S.focusRun.duration,0)+" s)"; }
+  else { setV("#vEnergy","–"); $("#sEnergy").textContent="\u00a0"; }
+  drawLine($("#chartP"), [{f:s=>s.P,color:"#000",w:2}], {zero:true,minSpan:2});
+  drawLine($("#chartL"), [{f:s=>s.d1,color:"#777",w:1,dash:[2,3]},{f:s=>s.d2,color:"#777",w:1,dash:[6,3]},{f:s=>s.d,color:"#000",w:2.2}], {flip:true,minSpan:2});
+  renderRunPanel();
+}
+function runStatusText(){
+  if(RE.state==="running") return ["run","Pump running. Run "+RE.run.id+"."];
+  if(RE.state==="finishing") return ["run","Pump stopped. Reading the final water level."];
+  if(S.focusRun) return ["", "Run "+S.focusRun.id+" finished. Enter the measured litres."];
+  return ["", "Waiting for the pump to start."];
+}
+function currentRunView(){
+  if(RE.run){ // live
+    const m=computeMetrics(RE.run); const hv=parseFloat($("#head").value);
+    const view=Object.assign({}, RE.run, m, {head:Number.isFinite(hv)?hv:null});
+    return view;
+  }
+  return S.focusRun;
+}
+function renderRunPanel(){
+  const [cls,tx]=runStatusText(); const el=$("#runStatus"); el.className="status-line "+cls; el.textContent=tx;
+  const r=currentRunView(); const sum=$("#runSum");
+  $("#etaNow").textContent = isNum(S.settings.eta)? S.settings.eta.toFixed(4) : "not calibrated";
+  $("#btnStopRun").disabled = !(RE.state==="running"||RE.state==="finishing");
+  $("#btnDiscard").disabled = !(RE.state!=="idle");
+  if(!r){ $("#estL").textContent="–"; $("#errL").textContent="–"; sum.innerHTML=""; $("#btnCal").disabled=true; $("#estHint").textContent="Set the head (cm) first. The measured litres from the flask are typed in after the run."; return; }
+  const e=estL(r); $("#estL").textContent = e==null? "–" : e.toFixed(2);
+  const truth=parseFloat($("#truthL").value); const hasT=Number.isFinite(truth)&&truth>0;
+  if(e!=null&&hasT&&!RE.run){ const d=e-truth, p=d/truth*100; $("#errL").textContent=(d>=0?"+":"")+d.toFixed(2)+" L ("+(p>=0?"+":"")+p.toFixed(1)+"%)"; $("#errL").style.fontSize="1.4rem"; }
+  else { $("#errL").textContent="–"; $("#errL").style.fontSize=""; }
+  let hint="";
+  if(r.nominal) hint="The power sensor was offline, so the power values are nominal and litres are not estimated for this run.";
+  else if(r.head==null) hint="Enter the head (cm) to get an estimate.";
+  else if(!isNum(S.settings.eta)) hint="Not calibrated yet. Enter the measured litres, then press Calibrate with this run.";
+  else if(!isNum(r.drawdown)) hint="No level reading before or after the run, so the drawdown is taken as 0. Keep about 5 s of data before and after each run.";
+  else hint="Estimate uses eta "+S.settings.eta.toFixed(4)+" and a head of "+fmt(computeH(r),3)+" m.";
+  $("#estHint").textContent=hint;
+  const H=computeH(r);
+  sum.innerHTML = [["Duration",fmt(r.duration,1)+" s"],["Mean power",fmt(r.meanP,2)+" W"],["Energy",fmt(r.E_J/3600,4)+" Wh ("+fmt(r.E_J,1)+" J)"],
+    ["Level before / after",fmt(r.before,1)+" / "+fmt(r.after,1)+" cm"],["Drawdown",fmt(r.drawdown,2)+" cm"],["Head used",H==null?"–":H.toFixed(3)+" m"]].map(([k,v])=>"<dt>"+k+"</dt><dd>"+v+"</dd>").join("");
+  $("#btnCal").disabled = !(S.focusRun && !RE.run && hasT && etaFromRun(Object.assign({},S.focusRun,{truth_L:truth}))!=null);
+}
+function renderTable(){
+  const th=$("#runsTable thead"), tb=$("#runsTable tbody"); const dual=isNum(S.settings.area);
+  th.innerHTML="<tr><th class='n'>Run</th><th>Source</th><th class='n'>Head (cm)</th><th>Notes</th><th class='n'>Time (s)</th><th class='n'>Energy (Wh)</th><th class='n'>Drawdown (cm)</th><th class='n'>Estimated (L)</th><th class='n'>Measured (L)</th><th class='n'>Error</th>"+(dual?"<th class='n'>From level (L, info only)</th>":"")+"<th></th></tr>";
+  tb.innerHTML="";
+  if(!S.runs.length){ const tr=document.createElement("tr"); tr.innerHTML="<td colspan='"+(dual?12:11)+"' style='color:#555'>No runs yet. A run is recorded automatically when the pump switches on and off.</td>"; tb.appendChild(tr); return; }
+  for(const r of S.runs){
+    const e=estL(r), er=(e!=null&&r.truth_L>0)? (e-r.truth_L)/r.truth_L*100 : null; const tr=document.createElement("tr"); if(r.src==="SYNTHETIC") tr.className="synth";
+    tr.innerHTML="<td class='n'>"+r.id+"</td><td>"+r.src.toLowerCase()+"</td>"+
+      "<td class='n'><input data-f='head' data-id='"+r.id+"' data-src='"+r.src+"' type='number' step='0.1' value='"+(r.head??"")+"'></td>"+
+      "<td><input class='txt' data-f='notes' data-id='"+r.id+"' data-src='"+r.src+"' value='"+clampStr(r.notes).replace(/'/g,"&#39;")+"'></td>"+
+      "<td class='n'>"+fmt(r.duration,1)+"</td><td class='n'>"+fmt(r.E_J/3600,4)+"</td><td class='n'>"+fmt(r.drawdown,2)+"</td><td class='n'>"+(e==null?"–":e.toFixed(2))+"</td>"+
+      "<td class='n'><input data-f='truth' data-id='"+r.id+"' data-src='"+r.src+"' type='number' step='0.001' value='"+(r.truth_L!=null? (+r.truth_L.toFixed(3)):"")+"'></td>"+
+      "<td class='n'>"+(er==null?"–":(er>=0?"+":"")+er.toFixed(1)+"%")+"</td>"+(dual?"<td class='n'>"+(isNum(r.drawdown)? (r.drawdown*S.settings.area/1000).toFixed(2):"–")+"</td>":"")+
+      "<td><button data-del='"+r.id+"' data-src='"+r.src+"'>Delete</button></td>";
+    tb.appendChild(tr);
+  }
+}
+function renderStats(){
+  const st=computeStats(); const box=$("#statsBox"); let html="";
+  const nomCount=S.runs.filter(r=>r.nominal).length;
+  if(nomCount) html+="<p class='hint'>"+nomCount+" run(s) recorded while the power sensor was offline are not used here, because their power values are nominal.</p>";
+  if(st.synthetic && st.n) html+="<p><span class='tag inv'>Synthetic demo data</span> These numbers are not measurements.</p>";
+  if(!st.n){ html+="<p class='hint'>Statistics appear once at least 3 normal runs have measured litres. "+(S.runs.length?"Runs with measured litres: "+S.runs.filter(r=>r.truth_L>0).length+".":"")+"</p>"; }
+  else {
+    html+="<p class='hint'>From "+st.n+" normal runs"+(st.synthetic?" (synthetic)":"")+".</p><table><thead><tr><th>How the estimate was made</th><th class='n'>Average error</th><th class='n'>R2</th></tr></thead><tbody>";
+    for(const r of st.rows){ html+="<tr><td>"+r.label+(r.honest?" <b>(fair test)</b>":"")+"</td>"+(r.m? "<td class='n'>"+r.m.mape.toFixed(1)+"%</td><td class='n'>"+fmt(r.m.r2,3)+"</td>" : "<td colspan='2' style='color:#555'>"+(r.why||"–")+"</td>")+"</tr>"; }
+    if(!st.rows.length) html+="<tr><td colspan='3' style='color:#555'>Press Fit eta from all normal runs, or enter an eta in Settings.</td></tr>";
+    html+="</tbody></table>";
+  }
+  box.innerHTML=html; drawScatter($("#scatter"), st.points);
+}
+function renderSettings(){
+  const s=S.settings; $("#sMode").value=s.mode; $("#sPon").value=s.pOn; $("#sN").value=s.nOn; $("#sWin").value=String(s.win); $("#sRho").value=s.rho; $("#sG").value=s.g;
+  $("#sEta").value=s.eta==null?"":s.eta; $("#sAgree").value=s.agree; $("#sSensorH").value=s.sensorH==null?"":s.sensorH; $("#sArea").value=s.area==null?"":s.area;
+  renderCal();
+}
+function renderCal(){
+  const steps=S.calSteps, out=$("#calOut"); if(!steps.length){ out.textContent="No steps recorded yet."; return; }
+  let txt=steps.map((p,i)=>(i+1)+". "+p.vol+" L at "+p.dist.toFixed(1)+" cm").join("  |  ");
+  const fit=calFit(); if(fit) txt+="\nFitted: "+fit.slope.toFixed(2)+" cm per litre, container area about "+fit.area.toFixed(1)+" cm2.";
+  out.style.whiteSpace="pre-line"; out.textContent=txt;
+}
+function calFit(){
+  const s=S.calSteps; if(s.length<2) return null; const n=s.length, sx=s.reduce((a,p)=>a+p.vol,0), sy=s.reduce((a,p)=>a+p.dist,0), sxy=s.reduce((a,p)=>a+p.vol*p.dist,0), sxx=s.reduce((a,p)=>a+p.vol*p.vol,0);
+  const den=n*sxx-sx*sx; if(!den) return null; const slope=(n*sxy-sx*sy)/den; if(!(slope<0)) return null; return {slope, area:1000/Math.abs(slope)};
+}
+function renderAll(){ renderLive(); renderTable(); renderStats(); renderAlerts(); renderStatus(); $("#winP").textContent=S.settings.win; }
+
+/* ============ events ============ */
+$("#btnConnect").onclick=connectSerial; $("#btnDisconnect").onclick=disconnectSerial;
+$("#btnReplayFile").onclick=()=>$("#fileReplay").click();
+$("#fileReplay").onchange=async e=>{ const f=e.target.files[0]; if(!f) return; const t=await f.text(); e.target.value=""; runReplay(t,"FILE"); };
+$("#btnSynth").onclick=()=>{ $("#dlgSettings").close(); runReplay(synthLines(),"SYNTHETIC"); };
+$("#btnStopReplay").onclick=()=>stopReplay();
+$("#btnDemo").onclick=()=>{ document.body.classList.toggle("demo"); scheduleRender(true); };
+$("#btnHow").onclick=()=>$("#dlgHow").showModal(); $("#btnHowClose").onclick=()=>$("#dlgHow").close();
+$("#btnSettings").onclick=()=>{ renderSettings(); $("#dlgSettings").showModal(); }; $("#btnSetClose").onclick=()=>$("#dlgSettings").close();
+$("#btnStopRun").onclick=endRunNow; $("#btnDiscard").onclick=discardCurrent;
+$("#truthL").oninput=()=>{ const r=S.focusRun; if(r && !RE.run){ const v=parseFloat($("#truthL").value); r.truth_L = Number.isFinite(v)&&v>0? v : null; persistRuns(); renderTable(); renderStats(); } renderRunPanel(); };
+$("#head").oninput=()=>{ if(S.focusRun && !RE.run){ const v=parseFloat($("#head").value); S.focusRun.head=Number.isFinite(v)?v:null; persistRuns(); renderTable(); renderStats(); } scheduleRender(); };
+$("#notes").oninput=()=>{ if(S.focusRun && !RE.run){ S.focusRun.notes=$("#notes").value.trim()||"normal"; persistRuns(); renderTable(); renderStats(); } };
+$("#runId").oninput=()=>{ const v=parseInt($("#runId").value,10); if(Number.isFinite(v)) S.nextRunId=v; };
+function calibrateWith(eta){
+  const old=S.settings.eta;
+  if(isNum(old) && Math.abs(eta-old)/old>0.2) setAlert("drift","Efficiency drift: the new eta ("+eta.toFixed(4)+") differs from the stored eta ("+old.toFixed(4)+") by more than 20%. Recalibrate and check the pump.",true,40000);
+  S.settings.eta=eta; persistSettings(); renderAll();
+}
+$("#btnCal").onclick=()=>{ const r=S.focusRun; if(!r) return; const v=parseFloat($("#truthL").value); if(!(v>0)) return; const eta=etaFromRun(Object.assign({},r,{truth_L:v})); if(eta) calibrateWith(eta); };
+$("#btnFit").onclick=()=>{ const pts=fitPoints().filter(r=>r.src!=="SYNTHETIC"||S.runs.every(x=>x.src==="SYNTHETIC")); const e=pts.length? etaFit(pts):null; if(e==null){ showMsg("Needs normal runs with a head, an energy value and measured litres."); return; } showMsg(""); calibrateWith(e); };
+$("#btnRunsCsv").onclick=()=>{ if(!exportRuns().length){ showMsg("Nothing to export yet. Enter the measured litres for at least one run. Synthetic runs are never exported."); return; } download("runs.csv",[runsCsv()]); };
+$("#btnTableCsv").onclick=()=>download("results_table.csv",[tableCsv()]);
+$("#btnZip").onclick=zipAll;
+$("#btnClearSynth").onclick=()=>{ S.runs=S.runs.filter(r=>r.src!=="SYNTHETIC"); S.focusRun=(S.focusRun&&S.focusRun.src==="SYNTHETIC")?null:S.focusRun; renderAll(); };
+$("#btnClearAll").onclick=()=>{ if(!confirm("Delete all saved runs and raw data from this browser?")) return; for(const r of S.runs) LS.raw("aw_raw_"+r.id,null); S.runs=[]; S.focusRun=null; S.nextRunId=1; $("#runId").value=1; persistRuns(); renderAll(); };
+$("#runsTable").addEventListener("change",e=>{
+  const t=e.target; const id=parseInt(t.dataset.id,10); const src=t.dataset.src; const r=S.runs.find(x=>x.id===id&&x.src===src); if(!r) return;
+  if(t.dataset.f==="head"){ const v=parseFloat(t.value); r.head=Number.isFinite(v)?v:null; }
+  if(t.dataset.f==="notes"){ r.notes=t.value.trim()||"normal"; }
+  if(t.dataset.f==="truth"){ const v=parseFloat(t.value); r.truth_L=Number.isFinite(v)&&v>0?v:null; }
+  persistRuns(); renderTable(); renderStats(); renderRunPanel();
+});
+$("#runsTable").addEventListener("click",e=>{ const b=e.target.closest("button[data-del]"); if(!b) return; const id=parseInt(b.dataset.del,10), src=b.dataset.src; S.runs=S.runs.filter(x=>!(x.id===id&&x.src===src)); LS.raw("aw_raw_"+id,null); if(S.focusRun&&S.focusRun.id===id) S.focusRun=null; persistRuns(); renderAll(); });
+const bind=(id,key,conv)=>{ $(id).onchange=()=>{ const v=$(id).value; S.settings[key]=conv(v); persistSettings(); renderAll(); }; };
+bind("#sMode","mode",v=>v); bind("#sPon","pOn",v=>parseFloat(v)); bind("#sN","nOn",v=>Math.max(1,parseInt(v,10)||3)); bind("#sWin","win",v=>parseInt(v,10)); bind("#sRho","rho",v=>parseFloat(v)); bind("#sG","g",v=>parseFloat(v));
+bind("#sEta","eta",v=>v===""?null:parseFloat(v)); bind("#sAgree","agree",v=>parseFloat(v)||2); bind("#sSensorH","sensorH",v=>v===""?null:parseFloat(v)); bind("#sArea","area",v=>v===""?null:parseFloat(v));
+$("#sMode").addEventListener("change",()=>{ if($("#sMode").value==="AC"){ S.settings.pOn=5; } else { S.settings.pOn=1; } persistSettings(); renderSettings(); renderAll(); });
+$("#btnCalRec").onclick=()=>{ const vol=parseFloat($("#calVol").value); const d=median(S.ring.slice(-10).map(s=>s.d)); if(!Number.isFinite(vol)||!isNum(d)){ showMsg("Enter the total litres added and make sure the level sensors are reading."); return; } S.calSteps.push({vol, dist:d}); LS.set("aw_cal",S.calSteps); renderCal(); };
+$("#btnCalClear").onclick=()=>{ S.calSteps=[]; LS.set("aw_cal",S.calSteps); renderCal(); };
+$("#btnCalUse").onclick=()=>{ const f=calFit(); if(!f) return; S.settings.area=+f.area.toFixed(1); persistSettings(); renderSettings(); renderAll(); };
+document.addEventListener("keydown",e=>{
+  const tag=(e.target.tagName||"").toLowerCase(); if(tag==="input"||tag==="select"||tag==="textarea"||e.ctrlKey||e.metaKey||e.altKey) return;
+  if(e.key===" "){ e.preventDefault(); endRunNow(); }
+  else if(e.key==="f"||e.key==="F"){ if(document.fullscreenElement) document.exitFullscreen(); else document.documentElement.requestFullscreen&&document.documentElement.requestFullscreen(); }
+  else if(e.key==="r"||e.key==="R"){ discardCurrent(); }
+  else if(e.key==="d"||e.key==="D"){ document.body.classList.toggle("demo"); scheduleRender(true); }
+});
+window.addEventListener("resize",()=>scheduleRender(true));
+
+/* ============ start ============ */
+loadSaved(); $("#runId").value=S.nextRunId;
+if(!("serial" in navigator)) showMsg("This browser cannot connect to the board. Open the portal in Chrome or Edge on a laptop. Replay still works here.");
+renderAll(); setInterval(tickAlerts,500);
+
+/* test hook (used by our checks, harmless in use) */
+window.AW = {applyNominal, S, parseLine, ingestLine, resetSession, finalizeRun, estL, etaFromRun, computeStats, makeZip, runsCsv, tableCsv, synthLines, computeMetrics, runReplay, getRE:()=>RE, setEta:v=>{S.settings.eta=v;}};
+</script>
+</body>
+</html>
